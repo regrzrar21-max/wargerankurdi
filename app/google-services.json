@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "56387115553",
+    "project_id": "kurdmotin",
+    "storage_bucket": "kurdmotin.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:56387115553:android:b9907de2cd12e7da42a160",
+        "android_client_info": {
+          "package_name": "com.aistudio.kurdimotion.kxrpvz"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtsosLDeXTn_2F3b4p-bN_gIF8CVCteEo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:56387115553:android:ad02d6eafd7aa25e42a160",
+        "android_client_info": {
+          "package_name": "com.aistudio.zhernus.krdstq"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtsosLDeXTn_2F3b4p-bN_gIF8CVCteEo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
