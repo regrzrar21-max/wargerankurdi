@@ -1,0 +1,6 @@
+{
+  "name": "ژێرنووس",
+  "description": "ستۆدیۆی ژیری دەستکرد بۆ ژێرنووسکردن و وەرگێڕانی ڤیدیۆ و دەنگ بۆ کوردی سۆرانی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
