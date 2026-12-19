@@ -1,4 +1,4 @@
-package com.aistudio.zhernus.krdstq.ai
+package com.example.ai
 
 import android.util.Log
 import com.google.firebase.Firebase
@@ -6,20 +6,43 @@ import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.Schema
-import com.google.firebase.ai.type.ThinkingConfig
 import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.net.SocketTimeoutException
+import kotlin.math.abs
 
 private const val TAG = "SubtitleAiService"
 private const val SINGLE_TIMEOUT_MS = 35_000L
 private const val CHUNK_TIMEOUT_MS = 90_000L
 private const val MAX_CHUNK_RETRIES = 2
+
+enum class GeminiModelOption {
+    HYDROGEN,
+    FLASH_LITE
+}
+
+data class WordTiming(
+    val word: String,
+    val startMs: Long,
+    val endMs: Long
+)
+
+data class SubtitleSegment(
+    val startMs: Long,
+    val endMs: Long,
+    val textKu: String,
+    val customWords: List<WordTiming> = emptyList()
+)
 
 data class MediaChunkInput(
     val bytes: ByteArray,
@@ -89,7 +112,9 @@ class SubtitleAiService {
             responseMimeType = "application/json"
             responseSchema = subtitleResponseSchema
             maxOutputTokens = maxTokens
-            thinkingConfig = ThinkingConfig(thinkingLevel = level)
+            thinkingConfig {
+                thinkingLevel = level
+            }
         },
         systemInstruction = content {
             text(
@@ -123,8 +148,7 @@ class SubtitleAiService {
             text(
                 """
                 Transcribe every spoken phrase from start to finish and translate into natural Kurdish Sorani.
-                Total duration: ${durationMs.coerceAtLeast(1000L)}ms.
-                $wordNote
+                Total duration: ${durationMs.coerceAtLeast(1000L)}ms.$wordNote
                 """.trimIndent()
             )
         }
@@ -165,10 +189,9 @@ class SubtitleAiService {
                 inlineData(chunk.bytes, safeMime)
                 text(
                     """
-                    Listen carefully to this media segment (chunk ${index + 1} of $total, duration: ${chunk.durationMs}ms).
+                    Listen carefully to this media segment (chunk ${index + 1} of $total, duration:${chunk.durationMs}ms).
                     Transcribe EVERY spoken phrase completely from start to finish without skipping, summarizing, or cutting endings.
-                    Translate into natural, fluent Kurdish Sorani (کوردی سۆرانی) with accurate startMs and endMs relative to 0..${chunk.durationMs}ms.
-                    $wordInstruction
+                    Translate into natural, fluent Kurdish Sorani (کوردی سۆرانی) with accurate startMs and endMs relative to 0..${chunk.durationMs}ms.$wordInstruction
                     If there is no speech in this chunk, return an empty segments list.
                     """.trimIndent()
                 )
@@ -271,24 +294,18 @@ class SubtitleAiService {
         buffer.toString()
     }
 
-    private fun mergeAndSanitizeSegments(raw: List<SubtitleSegment>): List<SubtitleSegment> {
-        val sorted = raw.sortedBy { it.startMs }
-        val result = mutableListOf<SubtitleSegment>()
-        for (seg in sorted) {
-            val prev = result.lastOrNull()
-            val adjustedStart = if (prev != null && seg.startMs < prev.endMs) {
-                prev.endMs
-            } else {
-                seg.startMs
-            }
-            val adjustedEnd = seg.endMs.coerceAtLeast(adjustedStart + 400L)
-            val isDuplicate = prev != null &&
-                prev.textKu.trim() == seg.textKu.trim() &&
-                kotlin.math.abs(prev.startMs - adjustedStart) < 1500L
-            if (!isDuplicate) {
-                result.add(seg.copy(startMs = adjustedStart, endMs = adjustedEnd))
-            }
-        }
-        return result
+    private fun isTransientAiFailure(error: Throwable): Boolean {
+        if (error is SocketTimeoutException || error is IOException) return true
+        val msg = error.message.orEmpty().lowercase()
+        return listOf(
+            "timeout", "timed out", "deadline", "unavailable",
+            "overloaded", "resource exhausted", "429", "500", "502", "503", "504", "network"
+        ).any { it in msg }
     }
-}
+
+    private fun parseSegmentsJson(rawJson: String, fallbackDurationMs: Long): List<SubtitleSegment> {
+        val cleaned = rawJson
+            .trim()
+            .removePrefix("```json")
+            .removePrefix("```")
+            .
