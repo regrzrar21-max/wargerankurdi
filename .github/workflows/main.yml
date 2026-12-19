@@ -2,38 +2,25 @@ name: Build Debug APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ "**" ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v5
+      - name: Set up JDK
+        uses: actions/setup-java@v5
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          distribution: temurin
+          java-version: "17"
           cache: gradle
-
-      - name: Generate debug keystore if missing
-        run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
-      - name: Print debug keystore SHA-256
-        run: |
-          keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android | grep -iE "SHA256|SHA-256" || true
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -42,7 +29,9 @@ jobs:
         run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
+        if: always()
         with:
-          name: zhernus-debug-apk
+          name: app-debug
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore
