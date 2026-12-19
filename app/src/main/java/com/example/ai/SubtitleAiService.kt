@@ -205,6 +205,10 @@ class SubtitleAiService {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if ("app check" in e.message.orEmpty().lowercase()) {
+                Log.e(TAG, "App Check rejected AI request", e)
+                throw e
+            }
             if (!isTransientAiFailure(e)) {
                 throw e
             }
