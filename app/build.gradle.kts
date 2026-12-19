@@ -118,7 +118,6 @@ dependencies {
   // implementation(libs.androidx.credentials.play.services)
   // implementation(libs.googleid)
 
-  // App Check: debug تەنها لە بیلدی debug، و Play Integrity بۆ release
   debugImplementation(libs.firebase.appcheck.debug)
   implementation("com.google.firebase:firebase-appcheck-playintegrity")
 
