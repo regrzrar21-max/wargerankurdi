@@ -20,7 +20,7 @@
 
       - name: Print debug keystore SHA-256
         run: |
-          keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android | grep -i "SHA256:"
+          keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android | grep -iE "SHA256|SHA-256" || true
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -33,4 +33,3 @@
         with:
           name: zhernus-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-          
