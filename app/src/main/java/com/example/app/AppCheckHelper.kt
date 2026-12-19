@@ -24,14 +24,13 @@ fun configureAppCheck(context: Context, intent: Intent? = null) {
 
     appCheck.installAppCheckProviderFactory(providerFactory)
 
-    // چاپکردنی تۆکن بۆ یەکخستنەوەی لەگەڵ Firebase Console > Manage debug tokens
     if (BuildConfig.DEBUG) {
-        appCheck.getAppCheckToken(false)
+        appCheck.getAppCheckToken(true)
             .addOnSuccessListener { tokenResponse ->
-                Log.d(TAG, "Debug App Check token ready (expires: ${tokenResponse.expireTimeMillis})")
+                Log.d(TAG, "Debug App Check token refreshed (expires: ${tokenResponse.expireTimeMillis})")
             }
             .addOnFailureListener { error ->
-                Log.w(TAG, "Debug App Check token check: ${error.message}")
+                Log.w(TAG, "Debug App Check token refresh failed", error)
             }
     }
 
