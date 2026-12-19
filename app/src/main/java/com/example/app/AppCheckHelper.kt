@@ -7,7 +7,6 @@ import com.example.BuildConfig
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 
 private const val TAG = "AppCheckHelper"
@@ -15,24 +14,16 @@ private const val TAG = "AppCheckHelper"
 fun configureAppCheck(context: Context, intent: Intent? = null) {
     FirebaseApp.initializeApp(context)
 
-    val appCheck = FirebaseAppCheck.getInstance()
-    val providerFactory: AppCheckProviderFactory = if (BuildConfig.DEBUG) {
-        DebugAppCheckProviderFactory.getInstance()
-    } else {
-        PlayIntegrityAppCheckProviderFactory.getInstance()
+    if (BuildConfig.DEBUG) {
+        Log.w(TAG, "Skipping App Check provider installation for local DEBUG build")
+        return
     }
+
+    val appCheck = FirebaseAppCheck.getInstance()
+    val providerFactory: AppCheckProviderFactory =
+        PlayIntegrityAppCheckProviderFactory.getInstance()
 
     appCheck.installAppCheckProviderFactory(providerFactory)
-
-    if (BuildConfig.DEBUG) {
-        appCheck.getAppCheckToken(true)
-            .addOnSuccessListener { tokenResponse ->
-                Log.d(TAG, "Debug App Check token refreshed (expires: ${tokenResponse.expireTimeMillis})")
-            }
-            .addOnFailureListener { error ->
-                Log.w(TAG, "Debug App Check token refresh failed", error)
-            }
-    }
 
     if (intent != null) {
         Log.d(TAG, "App Check configured with launch intent action=${intent.action}")
